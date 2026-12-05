@@ -1,0 +1,16 @@
+{
+  "detections": [
+    {
+      "time_seconds": 1.0,
+      "class": "open_manhole",
+      "confidence": 0.91,
+      "bbox": [100, 120, 230, 250]
+    },
+    {
+      "time_seconds": 3.0,
+      "class": "flooding",
+      "confidence": 0.82,
+      "bbox": [20, 200, 600, 450]
+    }
+  ]
+}

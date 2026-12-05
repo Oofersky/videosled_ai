@@ -1,0 +1,1 @@
+{"width": 516, "height": 387, "fps": 1, "mode": "photo", "focus_sec": 0, "best_t": 0, "best_confidence": 0.4977, "snapshot_url": "/fixtures/photos/annotated/snap_crack_bag_02.jpg", "seconds": [], "detections": [{"time_seconds": 0.0, "frame_index": 0, "label_ru": "Повреждение дороги / яма", "class": "road_damage", "confidence": 0.4977, "bbox": [302.9, 73.8, 383.3, 141.1]}]}

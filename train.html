@@ -1,0 +1,273 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Дообучение моделей</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@500&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg:#121417; --ink:#e8eaed; --muted:#9aa3ad; --line:#2e333a; --panel:#1c1f24;
+      --panel-2:#23272e; --teal:#3d9a8f; --gold:#c4a35a; --bad:#d6454f;
+      font:16px/1.45 "IBM Plex Sans",system-ui,sans-serif; color:var(--ink); background:var(--bg);
+    }
+    *{box-sizing:border-box}
+    body{margin:0;min-height:100vh}
+    button{cursor:pointer;font:inherit;font-weight:600;min-height:40px;border-radius:8px;padding:8px 14px;border:1px solid #4a5560;background:#3a424c;color:#f0f2f4}
+    button:hover{filter:brightness(1.1)}
+    button:disabled{opacity:.55;cursor:wait}
+    button.ghost{background:var(--panel-2);color:#d0d5db}
+    button.bad{background:#2a1a1c;color:#f07178;border-color:#5a3035}
+    button.ok{background:#2d5a45;border-color:#3d7a5a}
+    a.nav{color:#8fd0c8;text-decoration:none;font-weight:600}
+    button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid #6a9aaf;outline-offset:2px}
+    header{background:linear-gradient(180deg,#1a1e24,#14171b);border-bottom:3px solid var(--gold);padding:18px 0}
+    .wrap{max-width:1100px;margin:0 auto;padding:0 16px}
+    .head{display:flex;justify-content:space-between;gap:12px;align-items:center;flex-wrap:wrap}
+    h1{margin:0;font-size:1.3rem}
+    header p{margin:4px 0 0;color:var(--muted);font-size:.9rem}
+    main{padding:18px 0 40px}
+    .grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+    @media(max-width:800px){.grid{grid-template-columns:1fr}}
+    .card,.panel{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:14px}
+    .card h2{margin:0 0 8px;font-size:1.05rem}
+    .meta{font-size:.82rem;color:var(--muted);margin:0 0 10px;line-height:1.5}
+    .meta b{color:#c8d0d8;font-weight:600}
+    .okish{color:#7dcea0}
+    .badish{color:#f07178}
+    .actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+    .badge{display:inline-block;font-size:.68rem;font-weight:700;text-transform:uppercase;padding:3px 8px;border-radius:999px;background:#2e343c;color:#b0b8c0}
+    .badge.running{background:#1e2c38;color:#7eb8d8}
+    .badge.completed{background:#1e3228;color:#7dcea0}
+    .badge.failed,.badge.cancelled{background:#3a2226;color:#f07178}
+    .badge.queued{background:#3a3220;color:#e0b84a}
+    .stats{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:10px 0}
+    .stat{background:var(--panel-2);border:1px solid var(--line);border-radius:8px;padding:8px 10px}
+    .stat b{display:block;font-family:"IBM Plex Mono",monospace;font-size:1.05rem}
+    .stat span{font-size:.72rem;color:var(--muted)}
+    .bar{height:10px;border-radius:999px;background:#2a3038;overflow:hidden;margin:8px 0 12px}
+    .bar>i{display:block;height:100%;width:0%;background:linear-gradient(90deg,#2d6a5f,var(--teal));transition:width .25s}
+    .log{font-family:"IBM Plex Mono",monospace;font-size:.75rem;background:#0f1419;color:#d0d5db;border-radius:8px;padding:10px;max-height:200px;overflow:auto;white-space:pre-wrap}
+    .muted{color:var(--muted)}
+    #error{color:#f07178;min-height:1.2em}
+    label.field{display:flex;flex-direction:column;gap:4px;font-size:.78rem;color:var(--muted);margin:0 0 8px}
+    input,select{font:inherit;padding:8px 10px;border:1px solid var(--line);border-radius:6px;background:var(--panel-2);color:var(--ink);min-height:40px}
+    .hint{margin-top:10px;padding:10px;border-left:3px solid var(--teal);background:#181c22;color:#c0c6cc;font-size:.9rem}
+    img.preview{display:none;margin-top:10px;max-width:100%;border-radius:8px;border:1px solid var(--line)}
+  </style>
+</head>
+<body>
+  <header>
+    <div class="wrap head">
+      <div>
+        <h1>Дообучение предобученных моделей</h1>
+        <p>Класс, архив и HF-веса подставляются сами. Жми «Дообучить».</p>
+      </div>
+      <div style="display:flex;gap:12px;align-items:center">
+        <a class="nav" href="/">← Мониторинг</a>
+        <button type="button" class="ghost" id="logoutBtn">Выйти</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <p id="error" role="alert"></p>
+    <div class="grid" id="targets"></div>
+
+    <section class="panel" style="margin-top:14px" aria-label="Прогресс">
+      <h2 style="margin:0 0 8px;font-size:1rem">Активный прогон <span id="statusBadge" class="badge">—</span></h2>
+      <div class="actions" style="margin:0 0 8px">
+        <button type="button" class="bad" id="cancelBtn" disabled>Остановить</button>
+        <button type="button" class="ghost" id="refreshBtn">Обновить</button>
+        <label class="field" style="margin:0;min-width:180px">Устройство
+          <select id="device">
+            <option value="auto" selected>авто</option>
+            <option value="cpu">CPU</option>
+            <option value="0">GPU 0</option>
+          </select>
+        </label>
+      </div>
+      <div class="stats">
+        <div class="stat"><b id="mEpoch">—</b><span>эпоха</span></div>
+        <div class="stat"><b id="mMap">—</b><span>mAP50</span></div>
+        <div class="stat"><b id="mBox">—</b><span>box loss</span></div>
+        <div class="stat"><b id="mEta">—</b><span>ETA, с</span></div>
+      </div>
+      <div class="bar"><i id="barFill"></i></div>
+      <p class="muted" id="jobMeta">Нет активного задания.</p>
+      <div class="log" id="log">ожидание…</div>
+    </section>
+
+    <section class="panel" style="margin-top:14px" aria-label="Проверка">
+      <h2 style="margin:0 0 8px;font-size:1rem">Проверить детектом</h2>
+      <label class="field">Фото
+        <input id="testFile" type="file" accept="image/jpeg,image/png,image/webp,.jpg,.jpeg,.png,.webp">
+      </label>
+      <button type="button" id="testBtn">Проверить</button>
+      <div id="testResult" class="hint" style="display:none"></div>
+      <img id="testPreview" class="preview" alt="">
+    </section>
+  </main>
+
+  <script>
+    const $ = id => document.getElementById(id);
+    const STATUS_RU = { queued:"в очереди", running:"идёт", completed:"готово", failed:"ошибка", cancelled:"отменено" };
+    let selectedId = null;
+    let pollTimer = null;
+    let targets = [];
+
+    function esc(s) {
+      return String(s ?? "").replace(/[&<>"']/g, c => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[c]));
+    }
+
+    async function api(url, opts = {}) {
+      const res = await fetch(url, { credentials: "same-origin", ...opts });
+      if (res.status === 401) { location.href = "/train/login"; throw new Error("нужен вход"); }
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(typeof data.detail === "string" ? data.detail : "ошибка API");
+      return data;
+    }
+
+    function renderTargets() {
+      const box = $("targets");
+      box.replaceChildren();
+      if (!targets.length) {
+        box.innerHTML = `<div class="card muted">Нет целей обучения.</div>`;
+        return;
+      }
+      targets.forEach(t => {
+        const el = document.createElement("article");
+        el.className = "card";
+        const zipCls = t.zip_ready ? "okish" : "badish";
+        const baseCls = t.base_ready ? "okish" : "badish";
+        const wCls = t.weights_ready ? "okish" : "muted";
+        el.innerHTML = `
+          <h2>${esc(t.label_ru)} <span class="badge">${esc(t.class_name)}</span></h2>
+          <p class="meta">
+            Архив: <b class="${zipCls}">${esc(t.zip || "—")}</b> ${t.zip_ready ? "✓" : "нет файла"}<br>
+            База HF: <b class="${baseCls}">${esc(t.base_model || "—")}</b> ${t.base_ready ? "✓" : "нет"}<br>
+            Датасет: <b>${t.dataset_ready ? "есть" : "соберётся из zip"}</b><br>
+            Веса на выходе: <b class="${wCls}">${esc(t.weights_out)}</b><br>
+            Пресет: ${esc(t.epochs)} эп. · batch ${esc(t.batch)} · ${esc(t.why)}
+          </p>
+          <div class="actions">
+            <button type="button" class="ok" data-train="${esc(t.class_name)}" ${t.can_train ? "" : "disabled"}>Дообучить</button>
+          </div>`;
+        box.append(el);
+      });
+      box.querySelectorAll("[data-train]").forEach(btn => {
+        btn.onclick = () => startTrain(btn.getAttribute("data-train"));
+      });
+    }
+
+    async function startTrain(className) {
+      $("error").textContent = "";
+      try {
+        const job = await api("/api/training/jobs", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ class_name: className, device: $("device").value }),
+        });
+        selectedId = job.id;
+        showJob(job);
+        startPolling();
+      } catch (e) {
+        $("error").textContent = String(e.message || e);
+      }
+    }
+
+    function showJob(job) {
+      if (!job) {
+        $("statusBadge").textContent = "—";
+        $("statusBadge").className = "badge";
+        $("jobMeta").textContent = "Нет активного задания.";
+        $("log").textContent = "ожидание…";
+        $("barFill").style.width = "0%";
+        $("cancelBtn").disabled = true;
+        return;
+      }
+      const st = job.status || "queued";
+      $("statusBadge").textContent = STATUS_RU[st] || st;
+      $("statusBadge").className = `badge ${st}`;
+      const p = job.progress || {};
+      $("mEpoch").textContent = `${p.epoch ?? 0}/${p.epochs ?? "—"}`;
+      $("mMap").textContent = p.map50 != null ? Number(p.map50).toFixed(3) : "—";
+      $("mBox").textContent = p.box_loss != null ? Number(p.box_loss).toFixed(3) : "—";
+      $("mEta").textContent = p.eta_seconds != null ? String(Math.round(p.eta_seconds)) : "—";
+      $("barFill").style.width = `${Math.min(100, Number(p.percent) || 0)}%`;
+      $("jobMeta").textContent = `${job.note || ""} · ${job.config?.class_name || ""} · ${job.config?.base_model || ""}`;
+      $("log").textContent = (job.log || []).slice(-40).join("\n") || "…";
+      $("cancelBtn").disabled = !["queued", "running"].includes(st);
+    }
+
+    function startPolling() {
+      if (pollTimer) clearInterval(pollTimer);
+      pollTimer = setInterval(refresh, 2000);
+    }
+
+    async function refresh() {
+      try {
+        const data = await api("/api/training/jobs");
+        targets = data.targets || [];
+        renderTargets();
+        const active = data.active;
+        if (active) {
+          selectedId = active.id;
+          showJob(active);
+          if (["completed", "failed", "cancelled"].includes(active.status) && pollTimer) {
+            clearInterval(pollTimer); pollTimer = null;
+          }
+        } else if (selectedId) {
+          const job = (data.jobs || []).find(j => j.id === selectedId);
+          showJob(job || null);
+        } else showJob(null);
+      } catch (e) {
+        $("error").textContent = String(e.message || e);
+      }
+    }
+
+    $("cancelBtn").onclick = async () => {
+      if (!selectedId) return;
+      try {
+        await api(`/api/training/jobs/${encodeURIComponent(selectedId)}/cancel`, { method: "POST" });
+        await refresh();
+      } catch (e) { $("error").textContent = String(e.message || e); }
+    };
+    $("refreshBtn").onclick = () => refresh();
+    $("logoutBtn").onclick = async () => {
+      await fetch("/api/train/logout", { method: "POST", credentials: "same-origin" });
+      location.href = "/train/login";
+    };
+    $("testBtn").onclick = async () => {
+      $("error").textContent = "";
+      const file = $("testFile").files && $("testFile").files[0];
+      if (!file) { $("error").textContent = "Выберите файл"; return; }
+      const fd = new FormData();
+      fd.append("file", file);
+      fd.append("threshold", "0.2");
+      fd.append("with_feed", "false");
+      try {
+        const res = await fetch("/api/detect/upload", { method: "POST", body: fd, credentials: "same-origin" });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.detail || "ошибка");
+        const dets = data.detections || [];
+        $("testResult").style.display = "block";
+        $("testResult").textContent = dets.length
+          ? dets.map(d => `${d.label_ru || d.class}: ${(d.confidence * 100).toFixed(0)}%`).join(" · ")
+          : "Детекций нет (порог 0.2).";
+        const img = $("testPreview");
+        img.style.display = "block";
+        img.src = data.preview_url || URL.createObjectURL(file);
+      } catch (e) { $("error").textContent = String(e.message || e); }
+    };
+
+    refresh().then(() => {
+      api("/api/training/jobs").then(d => {
+        if (d.active && ["queued", "running"].includes(d.active.status)) startPolling();
+      }).catch(() => {});
+    });
+  </script>
+</body>
+</html>

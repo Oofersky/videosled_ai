@@ -1,0 +1,326 @@
+{
+  "source": "Nominatim OSM, город Калининград (демо-камеры на реальных адресах)",
+  "cameras": [
+    {
+      "id": "KGD-LEN-30",
+      "name": "Ленинский пр., 30 — ТРК Плаза",
+      "address": "Калининград, Ленинский проспект, 30",
+      "lat": 54.711502,
+      "lon": 20.5085911,
+      "bearing_deg": 200,
+      "fov_deg": 85,
+      "range_m": 90,
+      "archive_always": false,
+      "archive_dates": [
+        "2026-03-12",
+        "2026-03-13",
+        "2026-03-14",
+        "2025-11-05",
+        "2026-12-03",
+        "2026-12-04"
+      ],
+      "demo": true
+    },
+    {
+      "id": "KGD-LEN-10",
+      "name": "Ленинский пр., 10 — ANPR (номера)",
+      "address": "Калининград, Ленинский проспект, 10",
+      "lat": 54.7146932,
+      "lon": 20.5039751,
+      "bearing_deg": 180,
+      "fov_deg": 40,
+      "range_m": 85,
+      "purpose": "anpr",
+      "camera_type": "anpr",
+      "covers_general_view": false,
+      "archive_always": false,
+      "archive_dates": [
+        "2026-03-12",
+        "2026-03-13",
+        "2025-11-05",
+        "2026-12-04"
+      ],
+      "demo": true
+    },
+    {
+      "id": "KGD-LEN-15",
+      "name": "Ленинский пр., 15",
+      "address": "Калининград, Ленинский проспект, 15",
+      "lat": 54.7171998,
+      "lon": 20.5030207,
+      "bearing_deg": 90,
+      "fov_deg": 75,
+      "range_m": 70,
+      "archive_always": false,
+      "archive_dates": [
+        "2026-03-12",
+        "2026-12-04"
+      ],
+      "demo": true
+    },
+    {
+      "id": "KGD-MIR-20",
+      "name": "пр. Мира, 20 — пешеходный",
+      "address": "Калининград, пр. Мира, 20",
+      "lat": 54.7200488,
+      "lon": 20.4897177,
+      "bearing_deg": 40,
+      "fov_deg": 70,
+      "range_m": 80,
+      "archive_always": false,
+      "archive_dates": [
+        "2026-03-12",
+        "2026-01-20",
+        "2025-11-05",
+        "2026-12-04"
+      ],
+      "demo": true
+    },
+    {
+      "id": "KGD-MIR-44",
+      "name": "пр. Мира, 44",
+      "address": "Калининград, пр. Мира, 44",
+      "lat": 54.720699,
+      "lon": 20.4849105,
+      "bearing_deg": 120,
+      "fov_deg": 75,
+      "range_m": 85,
+      "archive_always": false,
+      "archive_dates": [
+        "2026-03-12",
+        "2026-03-13"
+      ],
+      "demo": true
+    },
+    {
+      "id": "KGD-BAG-03",
+      "name": "ул. Багратиона, 3",
+      "address": "Калининград, ул. Багратиона, 3",
+      "lat": 54.6990458,
+      "lon": 20.5154411,
+      "bearing_deg": 45,
+      "fov_deg": 80,
+      "range_m": 75,
+      "archive_always": false,
+      "archive_dates": [
+        "2026-03-12",
+        "2025-11-05",
+        "2026-12-04"
+      ],
+      "demo": true
+    },
+    {
+      "id": "KGD-POV-01",
+      "name": "пл. Победы — PTZ (ракурс на момент события неизвестен)",
+      "address": "Калининград, пл. Победы",
+      "lat": 54.7197185,
+      "lon": 20.5013153,
+      "bearing_deg": 160,
+      "fov_deg": 110,
+      "range_m": 130,
+      "ptz": true,
+      "bearing_known": false,
+      "camera_type": "ptz",
+      "archive_always": true,
+      "archive_dates": [],
+      "demo": true
+    },
+    {
+      "id": "KGD-CHR-05",
+      "name": "ул. Черняховского, 5",
+      "address": "Калининград, ул. Черняховского, 5",
+      "lat": 54.7198979,
+      "lon": 20.5059889,
+      "bearing_deg": 90,
+      "fov_deg": 70,
+      "range_m": 70,
+      "archive_always": false,
+      "archive_dates": [
+        "2026-03-13",
+        "2026-03-14",
+        "2026-12-04"
+      ],
+      "demo": true
+    },
+    {
+      "id": "KGD-CHR-18",
+      "name": "ул. Черняховского, 18",
+      "address": "Калининград, ул. Черняховского, 18",
+      "lat": 54.719435,
+      "lon": 20.5065055,
+      "bearing_deg": 250,
+      "fov_deg": 85,
+      "range_m": 90,
+      "archive_always": false,
+      "archive_dates": [
+        "2026-03-12",
+        "2026-03-13"
+      ],
+      "demo": true
+    },
+    {
+      "id": "KGD-SOV-22",
+      "name": "Советский пр., 22",
+      "address": "Калининград, Советский проспект, 22",
+      "lat": 54.7245382,
+      "lon": 20.4984104,
+      "bearing_deg": 0,
+      "fov_deg": 85,
+      "range_m": 95,
+      "archive_always": false,
+      "archive_dates": [
+        "2026-03-12",
+        "2026-02-01"
+      ],
+      "demo": true
+    },
+    {
+      "id": "KGD-SOV-12",
+      "name": "Советский пр., 12",
+      "address": "Калининград, Советский проспект, 12",
+      "lat": 54.7235106,
+      "lon": 20.499672,
+      "bearing_deg": 180,
+      "fov_deg": 80,
+      "range_m": 90,
+      "archive_always": false,
+      "archive_dates": [
+        "2026-03-12"
+      ],
+      "demo": true
+    },
+    {
+      "id": "KGD-GOR-03",
+      "name": "ул. Горького, 3",
+      "address": "Калининград, ул. Горького, 3",
+      "lat": 54.7233553,
+      "lon": 20.5082045,
+      "bearing_deg": 220,
+      "fov_deg": 80,
+      "range_m": 80,
+      "archive_always": false,
+      "archive_dates": [
+        "2026-03-12"
+      ],
+      "demo": true
+    },
+    {
+      "id": "KGD-APR-05",
+      "name": "ул. 9 Апреля, 5",
+      "address": "Калининград, ул. 9 Апреля, 5",
+      "lat": 54.714068,
+      "lon": 20.5217162,
+      "bearing_deg": 270,
+      "fov_deg": 75,
+      "range_m": 80,
+      "archive_always": false,
+      "archive_dates": [
+        "2026-03-12",
+        "2026-03-13"
+      ],
+      "demo": true
+    },
+    {
+      "id": "KGD-ZHE-02",
+      "name": "ул. Железнодорожная, 2",
+      "address": "Калининград, ул. Железнодорожная, 2",
+      "lat": 54.6929044,
+      "lon": 20.5070368,
+      "bearing_deg": 350,
+      "fov_deg": 90,
+      "range_m": 110,
+      "archive_always": false,
+      "archive_dates": [
+        "2026-03-12"
+      ],
+      "demo": true
+    },
+    {
+      "id": "KGD-KLI-01",
+      "name": "ул. Клиническая — обзор",
+      "address": "Калининград, ул. Клиническая, 1",
+      "lat": 54.7200333,
+      "lon": 20.5220782,
+      "bearing_deg": 140,
+      "fov_deg": 80,
+      "range_m": 85,
+      "archive_always": false,
+      "archive_dates": [
+        "2026-03-12",
+        "2026-03-14"
+      ],
+      "demo": true
+    },
+    {
+      "id": "KGD-VAS-01",
+      "name": "пл. Маршала Василевского",
+      "address": "Калининград, пл. Маршала Василевского",
+      "lat": 54.721725,
+      "lon": 20.5248493,
+      "bearing_deg": 30,
+      "fov_deg": 110,
+      "range_m": 130,
+      "archive_always": true,
+      "archive_dates": [],
+      "demo": true
+    },
+    {
+      "id": "KGD-MOS-09",
+      "name": "Московский пр., 9",
+      "address": "Калининград, Московский проспект, 9",
+      "lat": 54.716893,
+      "lon": 20.5677474,
+      "bearing_deg": 270,
+      "fov_deg": 85,
+      "range_m": 95,
+      "archive_always": false,
+      "archive_dates": [
+        "2026-03-12",
+        "2026-03-13"
+      ],
+      "demo": true
+    },
+    {
+      "id": "KGD-POB-01",
+      "name": "пр. Победы, 1",
+      "address": "Калининград, пр. Победы, 1",
+      "lat": 54.7201212,
+      "lon": 20.4762239,
+      "bearing_deg": 100,
+      "fov_deg": 80,
+      "range_m": 90,
+      "archive_always": false,
+      "archive_dates": [
+        "2026-03-12",
+        "2026-12-04"
+      ],
+      "demo": true
+    },
+    {
+      "id": "KGD-DON-01",
+      "name": "пгт Донское, ул. Дивная, 1А",
+      "address": "Калининградская область, Светлогорский городской округ, пгт Донское, ул. Дивная, д. 1А",
+      "lat": 54.9368,
+      "lon": 19.9692,
+      "bearing_deg": 120,
+      "fov_deg": 90,
+      "range_m": 100,
+      "archive_always": true,
+      "archive_dates": [],
+      "demo": false,
+      "live": true,
+      "channel": 17,
+      "vendor": "ONVIF-compatible",
+      "connect": {
+        "mode": "device",
+        "device_id": "a1740a02e5738126fe3ca1a41be2afce61cdd31a7b0b15492bc3738ba5c6e66a",
+        "host": "192.168.1.64",
+        "port": "554",
+        "path": "/Streaming/Channels/101",
+        "user": "admin",
+        "password": "",
+        "http_url": ""
+      }
+    }
+  ]
+}

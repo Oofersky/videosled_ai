@@ -1,0 +1,1 @@
+{"width": 1280, "height": 720, "fps": 1, "mode": "photo", "focus_sec": 0, "best_t": 0, "best_confidence": 0.3486, "snapshot_url": "/fixtures/photos/annotated/snap_fire_chern_01.jpg", "seconds": [], "detections": [{"time_seconds": 0.0, "frame_index": 0, "label_ru": "Пожар / огонь", "class": "fire", "confidence": 0.3486, "bbox": [647.0, 381.1, 757.7, 456.9]}]}

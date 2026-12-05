@@ -1,0 +1,15 @@
+{
+  "mode": "demo",
+  "sources": [
+    {
+      "id": "demo_fs",
+      "name": "Встроенный архив",
+      "root": "fixtures/demo_archive",
+      "layout": "camera_date_file",
+      "enabled": true,
+      "demo": true,
+      "name_regex": null,
+      "default_segment_minutes": 60
+    }
+  ]
+}

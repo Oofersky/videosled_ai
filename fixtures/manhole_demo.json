@@ -1,0 +1,58 @@
+{
+  "source": "yolo",
+  "note": "Демо: кадры с реальных камер + синтетический open_manhole для train; инференс city_hazards.pt. Другие классы не трогаем.",
+  "camera": {
+    "camera_id": "GUSEV#183",
+    "name": "GUSEV, камера #183",
+    "address": "Гусев, камера #183",
+    "frame_size": [2560, 1440],
+    "risk_zones": [
+      {
+        "name": "roadway",
+        "type": "roadway",
+        "bbox": [200, 400, 2400, 1400]
+      }
+    ]
+  },
+  "detections": [
+    {
+      "frame_id": "mh-yolo-1",
+      "class": "open_manhole",
+      "confidence": 0.98,
+      "bbox": [900, 700, 1200, 900],
+      "time_seconds": 1.0,
+      "timestamp": "2026-11-15T11:48:37",
+      "frame_path": "fixtures/frames/manhole_yolo_best.jpg",
+      "zone": "roadway",
+      "source": "yolo",
+      "annotator": "yolo:city_hazards.pt",
+      "annotation_note": "Инференс models/city_hazards.pt на кадре из train/val пайплайна"
+    },
+    {
+      "frame_id": "mh-yolo-2",
+      "class": "open_manhole",
+      "confidence": 0.95,
+      "bbox": [880, 680, 1220, 920],
+      "time_seconds": 3.0,
+      "timestamp": "2026-11-15T11:50:37",
+      "frame_path": "fixtures/frames/manhole_yolo_source.jpg",
+      "zone": "roadway",
+      "source": "yolo",
+      "annotator": "yolo:city_hazards.pt",
+      "annotation_note": "Повтор для EvidenceChain"
+    },
+    {
+      "frame_id": "mh-outside",
+      "class": "open_manhole",
+      "confidence": 0.7,
+      "bbox": [40, 40, 160, 160],
+      "time_seconds": 2.0,
+      "timestamp": "2026-11-15T11:49:37",
+      "frame_path": "fixtures/frames/demo_frame.jpeg",
+      "zone": "unknown",
+      "source": "yolo",
+      "annotator": "human",
+      "annotation_note": "Вне risk_zones — ZoneGate drop"
+    }
+  ]
+}

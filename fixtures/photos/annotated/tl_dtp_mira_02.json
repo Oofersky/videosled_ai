@@ -1,0 +1,1 @@
+{"width": 549, "height": 364, "fps": 1, "mode": "photo", "focus_sec": 0, "best_t": 0, "best_confidence": 0.5683, "snapshot_url": "/fixtures/photos/annotated/snap_dtp_mira_02.jpg", "seconds": [], "detections": [{"time_seconds": 0.0, "frame_index": 0, "label_ru": "ДТП", "class": "dtp", "confidence": 0.5683, "bbox": [229.7, 172.2, 376.7, 261.3]}]}

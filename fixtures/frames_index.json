@@ -1,0 +1,47 @@
+{
+  "note": "Образцы этапа 1 (знакомство с экспертами). Не размечены под классы MVP.",
+  "frames": [
+    {
+      "id": "s1",
+      "path": "fixtures/frames/GUSEV#1_2026_11_05_13_48_37.jpeg",
+      "camera_id": "GUSEV#1",
+      "site": "GUSEV",
+      "captured_at": "2026-11-05T13:48:37"
+    },
+    {
+      "id": "s2",
+      "path": "fixtures/frames/BAGRATION#12_2026_11_05_13_48_37.jpeg",
+      "camera_id": "BAGRATION#12",
+      "site": "BAGRATION",
+      "captured_at": "2026-11-05T13:48:37"
+    },
+    {
+      "id": "s3",
+      "path": "fixtures/frames/10_2026_11_05_13_48_37.jpeg",
+      "camera_id": "10",
+      "site": "NUMERIC",
+      "captured_at": "2026-11-05T13:48:37"
+    },
+    {
+      "id": "s4",
+      "path": "fixtures/frames/GVARDEISK#10_2026_11_05_13_48_37.jpeg",
+      "camera_id": "GVARDEISK#10",
+      "site": "GVARDEISK",
+      "captured_at": "2026-11-05T13:48:37"
+    },
+    {
+      "id": "s5",
+      "path": "fixtures/frames/LESNAYA3A#10_2026_11_05_13_48_37.jpeg",
+      "camera_id": "LESNAYA3A#10",
+      "site": "LESNAYA3A",
+      "captured_at": "2026-11-05T13:48:37"
+    },
+    {
+      "id": "s6",
+      "path": "fixtures/frames/JUBILEINAYA6#13_2026_11_05_13_48_37.jpeg",
+      "camera_id": "JUBILEINAYA6#13",
+      "site": "JUBILEINAYA6",
+      "captured_at": "2026-11-05T13:48:37"
+    }
+  ]
+}

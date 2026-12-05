@@ -1,0 +1,18 @@
+.venv
+__pycache__
+.git
+data/uploads
+data/training
+runs
+results
+# weights come from compose volume ./models
+*.pt
+!models/.gitkeep
+datasets
+data_test_photos
+avariya_dt.zip
+cracks_road.zip
+*.zip
+Анализ_проекта_ЧС.docx
+*.pyc
+.pytest_cache

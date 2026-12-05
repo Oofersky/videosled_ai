@@ -1,0 +1,501 @@
+<!DOCTYPE html>
+<html lang="ru" data-theme="light">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <script>
+    (() => { try {
+      const t = localStorage.getItem("videosled-theme");
+      if (t === "dark" || t === "light") document.documentElement.setAttribute("data-theme", t);
+    } catch (_) {} })();
+  </script>
+  <title>Видеослед</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@500;600&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap&subset=cyrillic,latin" rel="stylesheet" />
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <link rel="stylesheet" href="/static/app.css" />
+  <link rel="stylesheet" href="/static/experience.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <aside class="rail" id="rail">
+      <div class="rail-brand">
+        <div class="rail-lockup">
+          <b>
+            Видео<span class="brand-sled">
+              <span class="rail-logo">
+                <img src="/fixtures/brand/logo-videosled.png?v=10" alt="" width="48" height="34" />
+              </span>
+              <span class="brand-beam">След</span>
+            </span>
+          </b>
+        </div>
+      </div>
+      <nav id="tabs" aria-label="Разделы">
+        <button type="button" data-tab="desk" class="active" title="Главная">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="3" y="3" width="7" height="9" rx="1"/><rect x="14" y="3" width="7" height="5" rx="1"/><rect x="14" y="12" width="7" height="9" rx="1"/><rect x="3" y="16" width="7" height="5" rx="1"/></svg>
+          <span>Главная</span>
+        </button>
+        <button type="button" data-tab="requests" title="Запросы">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M7 3h8l4 4v14H7z"/><path d="M15 3v4h4"/><path d="M10 12h6M10 16h6"/></svg>
+          <span>Запросы</span>
+    </button>
+        <button type="button" data-tab="map" title="Карта камер">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M4 6l6-2 6 2 4-2v14l-4 2-6-2-6 2z"/><path d="M10 4v14M16 6v14"/></svg>
+          <span>Карта</span>
+    </button>
+        <button type="button" data-tab="videos" title="Видеозаписи">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="3" y="6" width="14" height="12" rx="2"/><path d="M17 10l4-2v8l-4-2z"/></svg>
+          <span>Видео</span>
+    </button>
+        <button type="button" data-tab="ops" title="Обработка">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M4 19V5M10 19V9M16 19V7M22 19V11"/></svg>
+          <span>Очередь</span>
+    </button>
+  </nav>
+      <div class="rail-foot">
+        <div class="theme-toggle" role="group" aria-label="Тема оформления">
+          <button type="button" data-theme-set="light" title="Светлая тема">Светлая</button>
+          <button type="button" data-theme-set="dark" title="Тёмная тема">Тёмная</button>
+        </div>
+        <span class="rail-region">Калининградская обл.</span>
+      </div>
+    </aside>
+
+    <div class="stage">
+      <div class="stage-body">
+        <section class="panel active" id="tab-desk">
+          <header class="workspace-heading">
+            <div>
+              <p class="workspace-kicker">ВИДЕОСЛЕД · ГЛАВНАЯ</p>
+              <h1>Обращения, требующие действия</h1>
+              <p>Новые, на уточнении, в обработке и готовые к проверке.</p>
+            </div>
+            <div class="desk-heading-actions">
+              <label class="desk-period" for="deskPeriod">Период
+                <select id="deskPeriod">
+                  <option value="night">С прошлой смены / за ночь</option>
+                  <option value="today" selected>За сегодня</option>
+                  <option value="7d">За 7 дней</option>
+                  <option value="all">Все обращения</option>
+                </select>
+              </label>
+              <button type="button" class="btn" id="deskUploadBtn">Загрузить обращение</button>
+              <span class="workspace-location"><i></i> Калининградская область</span>
+            </div>
+          </header>
+          <div class="desk-summary" id="deskSummary" aria-live="polite"></div>
+          <details class="desk-guide card">
+            <summary>Обучение сервису</summary>
+            <div class="desk-guide-body">
+              <p class="desk-guide-lead">PDF → камеры → архив → проверка → ZIP и черновик ответа. Решение за оператором: ИИ только подсказывает. Письма из сервиса не отправляются.</p>
+
+              <div class="desk-guide-sections">
+                <section class="desk-guide-sec">
+                  <h3 class="desk-guide-h">Меню</h3>
+                  <dl class="desk-guide-dl">
+                    <div><dt>Главная</dt><dd>очередь на сегодня, клик по строке открывает Запросы</dd></div>
+                    <div><dt>Запросы</dt><dd>PDF, поля, уточнение, камеры</dd></div>
+                    <div><dt>Карта</dt><dd>реестр и зоны обзора</dd></div>
+                    <div><dt>Видео</dt><dd>плеер, метки, подтверждение, ZIP</dd></div>
+                    <div><dt>Очередь</dt><dd>статусы и подключение архива</dd></div>
+                  </dl>
+                </section>
+
+                <section class="desk-guide-sec">
+                  <h3 class="desk-guide-h">Статусы</h3>
+                  <dl class="desk-guide-dl">
+                    <div><dt>Загружен, анализируется</dt><dd>подождать</dd></div>
+                    <div><dt>Требует уточнения</dt><dd>дописать поля в карточке</dd></div>
+                    <div><dt>Камеры найдены</dt><dd>выбрать камеру</dd></div>
+                    <div><dt>Готов к проверке</dt><dd>открыть Видео</dd></div>
+                    <div><dt>Завершён</dt><dd>скачать ZIP или DOCX</dd></div>
+                  </dl>
+                </section>
+
+                <section class="desk-guide-sec desk-guide-sec-wide">
+                  <h3 class="desk-guide-h">Порядок работы</h3>
+                  <ol class="desk-guide-steps">
+                    <li>Загрузить PDF на Главной или в Запросах</li>
+                    <li>Сверить адрес, дату и время с письмом</li>
+                    <li>Если данных мало — уточнить в карточке</li>
+                    <li>Выбрать камеру на Карте или в списке</li>
+                    <li>В Видео проверить кадр, архив и метки на шкале</li>
+                    <li>Подтвердить результат, скачать ZIP; DOCX — черновик без подписи</li>
+                  </ol>
+                </section>
+
+                <section class="desk-guide-sec">
+                  <h3 class="desk-guide-h">Куда смотреть</h3>
+                  <ul class="desk-guide-plain">
+                    <li>Запросы — поля справа и подсказка «Дальше»</li>
+                    <li>Видео — клик по метке под плеером</li>
+                    <li>Очередь — если архив не отдаёт файлы</li>
+                  </ul>
+                </section>
+
+                <section class="desk-guide-sec">
+                  <h3 class="desk-guide-h">Перед выдачей</h3>
+                  <ul class="desk-guide-plain">
+                    <li>Адрес и интервал совпадают с письмом</li>
+                    <li>В ZIP один согласованный эпизод</li>
+                    <li>В ответе только то, что есть в архиве</li>
+                    <li>Подпись и отправка — вне сервиса</li>
+                  </ul>
+                </section>
+              </div>
+
+              <p class="desk-guide-note">Сбой системы не значит, что события не было. Плохой скан — заполните поля вручную. Несколько адресов — итог по каждому отдельно.</p>
+            </div>
+          </details>
+          <div class="desk-toolbar">
+            <label class="search-plate" for="deskSearch">
+              <svg class="search-plate-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                <circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5" stroke-linecap="round"/>
+              </svg>
+              <input id="deskSearch" type="search" placeholder="Поиск по номеру, отправителю, адресу…" autocomplete="off" />
+            </label>
+            <select id="deskStatus">
+              <option value="action" selected>Требуют действия</option>
+              <option value="">Все статусы</option>
+              <option value="uploaded">Загружен</option>
+              <option value="analyzing">Анализируется</option>
+              <option value="needs_clarification">Требует уточнения</option>
+              <option value="cameras_found">Камеры найдены</option>
+              <option value="ready_for_review">Готов к проверке</option>
+              <option value="completed">Завершён</option>
+            </select>
+          </div>
+          <div class="desk-table-wrap card">
+            <table class="data desk-table" id="deskTable">
+              <thead>
+                <tr>
+                  <th>Номер</th>
+                  <th>Отправитель</th>
+                  <th>Поступление</th>
+                  <th>Предмет</th>
+                  <th>Статус</th>
+                  <th>Следующее действие</th>
+                </tr>
+              </thead>
+              <tbody id="deskTableBody"></tbody>
+            </table>
+            <div class="empty" id="deskEmpty" hidden>Нет обращений по выбранным условиям.</div>
+          </div>
+        </section>
+
+        <section class="panel" id="tab-requests">
+          <header class="workspace-heading">
+            <div>
+              <p class="workspace-kicker">ВИДЕОСЛЕД · ЗАПРОСЫ</p>
+              <h1>Обработка обращений</h1>
+              <p>Загрузите PDF-запрос, чтобы найти камеры и нужные записи.</p>
+            </div>
+            <span class="workspace-location"><i></i> Калининградская область</span>
+          </header>
+          <div class="req-toolbar">
+            <label class="search-plate" for="reqSearch">
+              <svg class="search-plate-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                <circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5" stroke-linecap="round"/>
+              </svg>
+              <input id="reqSearch" type="search" placeholder="Поиск по адресу, организации…" autocomplete="off" />
+            </label>
+            <div class="req-status">
+              <select id="reqStatus" style="width:100%">
+                <option value="">Все статусы</option>
+                <option value="uploaded">Загружен</option>
+                <option value="analyzing">Анализируется</option>
+                <option value="needs_clarification">Требует уточнения</option>
+                <option value="cameras_found">Камеры найдены</option>
+                <option value="ready_for_review">Готов к проверке</option>
+                <option value="completed">Завершён</option>
+              </select>
+          </div>
+            </div>
+          <div class="req-body">
+            <div class="req-left">
+              <div class="req-upload">
+                <div class="pdf-drop" id="pdfDrop" tabindex="0" role="button" aria-label="Перетащите PDF">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true">
+                    <path d="M12 15V7" stroke-linecap="round"/>
+                    <path d="M8.5 10.5L12 7l3.5 3.5" stroke-linecap="round" stroke-linejoin="round"/>
+                    <path d="M5 16v2a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-2" stroke-linecap="round"/>
+                  </svg>
+                  <span>Перетащите PDF</span>
+          </div>
+                <label class="btn file-btn">Загрузить PDF
+                  <input type="file" id="pdfInput" accept="application/pdf,.pdf" />
+                </label>
+          </div>
+              <div class="list req-list" id="reqList"></div>
+        </div>
+            <div class="detail card req-detail" id="reqDetail">
+              <p class="muted">Выберите обращение или загрузите PDF-запрос.</p>
+          </div>
+        </div>
+      </section>
+
+        <section class="panel" id="tab-map">
+          <header class="workspace-heading workspace-heading-compact">
+            <div><h1>Карта камер</h1><p>Найдите ближайшие камеры и оцените зону обзора.</p></div>
+            <span class="workspace-location"><i></i> Калининградская область</span>
+          </header>
+          <div class="map-workspace">
+            <div class="map-main">
+              <div id="map"></div>
+              <div class="map-street-search">
+                <label class="search-plate" for="streetSearch">
+                  <svg class="search-plate-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                    <circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5" stroke-linecap="round"/>
+                  </svg>
+                  <input id="streetSearch" type="search" placeholder="Улица, дом… например Ленинский 30" autocomplete="off" />
+                </label>
+                <ul class="map-street-suggest" id="streetSuggest" role="listbox" hidden></ul>
+        </div>
+              </div>
+            <aside class="map-side">
+              <div class="map-side-head">
+                <div>
+                  <h2>Камеры региона</h2>
+                  <p class="sub">Калининградская область · зоны обзора</p>
+            </div>
+                <button type="button" class="btn ghost" id="fitMap">Все</button>
+            </div>
+              <div class="legend" id="mapFilters">
+                <label><input type="checkbox" data-filter="primary" checked /><i class="dot p"></i>Подходящие</label>
+                <label><input type="checkbox" data-filter="nearby" checked /><i class="dot a"></i>Альтернативные / рядом</label>
+                <label><input type="checkbox" data-filter="none" checked /><i class="dot n"></i>Прочие</label>
+                <label><input type="checkbox" id="shopsToggle" data-shops="1" /><i class="dot shop"></i>Магазины / POI</label>
+          </div>
+              <label class="camera-search-label" for="cameraSort">Сортировка</label>
+              <select id="cameraSort" class="camera-sort">
+                <option value="relevance">Сначала подходящие</option>
+                <option value="distance">По расстоянию</option>
+                <option value="name">По названию</option>
+              </select>
+              <div class="camera-list" id="cameraList" aria-live="polite"></div>
+              <details class="cam-info" id="addCameraPanel">
+                <summary>Добавить камеру вручную</summary>
+                <p class="muted">Введите подтверждённые оператором данные и параметры обзора. Источник видеоархива подключается отдельно.</p>
+                <div class="fields">
+                  <label>ID камеры<input id="newCamId" placeholder="ORG-CAM-01" maxlength="64" /></label>
+                  <label>Название<input id="newCamName" maxlength="160" /></label>
+                  <label class="full">Адрес<input id="newCamAddress" maxlength="250" /></label>
+                  <label>Широта<input id="newCamLat" type="number" min="-90" max="90" step="any" /></label>
+                  <label>Долгота<input id="newCamLon" type="number" min="-180" max="180" step="any" /></label>
+                  <label>Направление, °<input id="newCamBearing" type="number" min="0" max="359.99" step="any" /></label>
+                  <label>Угол обзора, °<input id="newCamFov" type="number" min="1" max="360" step="any" /></label>
+                  <label>Дальность обзора, м<input id="newCamRange" type="number" min="1" max="5000" step="any" /></label>
+                  <label>Владелец<input id="newCamOwner" maxlength="120" placeholder="Не указан" /></label>
+                  <label>Источник данных<input id="newCamSource" maxlength="80" value="manual" /></label>
+                </div>
+                <button type="button" class="btn" id="saveCamera">Сохранить в реестр</button>
+              </details>
+              <div class="cam-info muted" id="camInfo">Выберите камеру в списке или на карте.</div>
+              <div class="nvr" id="livePanel" style="display:none">
+                <div class="nvr-head">
+                  <div>
+                    <div class="nvr-title">Канал <span id="liveCh">CH-01</span> · регистратор</div>
+                    <div class="nvr-sub" id="liveAddr"></div>
+        </div>
+                  <div class="nvr-status" id="liveStatus"><i></i><span>Нет сигнала</span></div>
+          </div>
+                <div class="nvr-grid">
+                  <div class="nvr-preview">
+                    <div class="nvr-osd">
+                      <span><b id="liveOsdId">KGD-DON-01</b></span>
+                      <span id="liveOsdClock">--:--:--</span>
+        </div>
+                    <div class="nvr-badge" id="liveBadge">OFFLINE</div>
+                    <video id="liveVideo" autoplay playsinline muted></video>
+                    <img id="liveImg" alt="" />
+                    <div class="nvr-empty" id="livePlaceholder">Нет видеопотока · выберите источник и нажмите «Подключить»</div>
+        </div>
+                  <form class="nvr-form" id="liveForm" autocomplete="on" onsubmit="return false;">
+                    <label>Источник сигнала
+                      <select id="liveMode">
+                        <option value="device">Локальное устройство (USB / ноутбук)</option>
+                        <option value="http">HTTP / MJPEG / HLS</option>
+                        <option value="rtsp">RTSP (IP-камера / NVR)</option>
+                </select>
+              </label>
+                    <div id="liveDeviceWrap">
+                      <label>Видеоустройство
+                        <select id="liveDevice" style="width:100%"></select>
+                      </label>
+            </div>
+                    <div id="liveNetWrap" style="display:none">
+                      <div class="nvr-row">
+                        <label>Хост / IP<input id="liveHost" placeholder="192.168.1.64" autocomplete="off" /></label>
+                        <label>Порт<input id="livePort" placeholder="554" autocomplete="off" /></label>
+          </div>
+                      <label>Путь потока<input id="livePath" placeholder="/Streaming/Channels/101" autocomplete="off" /></label>
+                      <div class="nvr-row">
+                        <label>Логин<input id="liveUser" name="live-user" placeholder="admin" autocomplete="username" /></label>
+                        <label>Пароль<input id="livePass" name="live-pass" type="password" placeholder="••••••" autocomplete="current-password" /></label>
+            </div>
+                      <label id="liveHttpWrap">Полный HTTP URL (опционально)
+                        <input id="liveHttp" placeholder="http://192.168.1.64:8080/video" autocomplete="off" />
+                      </label>
+                      <div class="nvr-url" id="liveUrlPreview">rtsp://…</div>
+            </div>
+                    <div class="nvr-actions">
+                      <button type="button" class="btn" id="liveConnect">Подключить</button>
+                      <button type="button" class="btn ghost" id="liveStop">Отключить</button>
+                    </div>
+                  </form>
+    </div>
+  </div>
+            </aside>
+          </div>
+        </section>
+
+        <section class="panel" id="tab-videos">
+          <header class="workspace-heading workspace-heading-compact">
+            <div><h1>Видеоархив</h1><p>Просматривайте найденные записи и результаты анализа.</p></div>
+            <span class="workspace-location"><i></i> Калининградская область</span>
+          </header>
+          <div class="video-layout">
+            <div>
+            <div class="toolbar video-toolbar">
+                <select id="videoReqFilter"><option value="">Все обращения с видео</option></select>
+                <div class="video-upload-row">
+                  <label class="btn file-btn">Загрузить ролик
+                    <input type="file" id="videoUploadInput" accept="video/mp4,video/webm,video/quicktime,.mp4,.webm,.mov,.avi,.mkv" />
+                  </label>
+                </div>
+            </div>
+              <p class="muted video-upload-hint">Свой mp4 → ИИ сама определит события на ролике (ДТП, драка, огонь…).</p>
+              <div class="list" id="videoList"></div>
+            </div>
+            <div>
+              <div class="player" id="player">
+                <div class="media-tabs" id="mediaTabs" hidden>
+                  <button type="button" data-media="photo" class="active">Кадр ситуации</button>
+                  <button type="button" data-media="video">Архив + разметка ИИ</button>
+                </div>
+                <div class="player-stage" id="playerStage">
+                  <span class="muted" id="playerEmpty">Выберите запись</span>
+                  <video id="archVideo" controls playsinline style="display:none"></video>
+                  <img id="archSnap" class="snap" alt="Кадр ситуации" style="display:none" />
+                  <canvas id="archOverlay"></canvas>
+                </div>
+                <div class="detect-track" id="detectTrack" hidden aria-label="Метки обнаружений ИИ">
+                  <div class="detect-track-bar" id="detectTrackBar"></div>
+                </div>
+                <div class="detect-hud" id="detectHud">Выберите запись</div>
+              </div>
+              <div class="cam-info card" id="videoMeta" style="margin-top:12px"></div>
+      <div class="actions">
+                <button type="button" class="btn" id="confirmVideo" disabled>Подтвердить результат и собрать ZIP</button>
+                <a class="btn" id="downloadVideoZip" hidden>Скачать ZIP с видео</a>
+      </div>
+          </div>
+        </div>
+      </section>
+
+        <section class="panel" id="tab-ops">
+          <header class="workspace-heading workspace-heading-compact">
+            <div><h1>Очередь обработки</h1><p>Статусы обращений и параметры видеоархива.</p></div>
+            <span class="workspace-location"><i></i> Калининградская область</span>
+          </header>
+          <div class="stats" id="opsStats"></div>
+          <div class="card cam-info" id="archivePanel" style="margin-bottom:14px">
+            <div style="display:flex;justify-content:space-between;gap:12px;align-items:flex-start;flex-wrap:wrap">
+              <div>
+                <strong>Настройки архива</strong>
+                <p class="muted" id="archiveStatsLine" style="margin:4px 0 0">Загрузка…</p>
+    </div>
+              <button type="button" class="btn ghost" id="archiveReindex">Переиндексировать</button>
+  </div>
+            <label class="camera-search-label" for="archiveMode" style="margin-top:12px">Режим источника</label>
+            <select id="archiveMode" class="camera-sort">
+              <option value="demo">Встроенный архив</option>
+              <option value="connected">Подключённый архив (HDD / сеть)</option>
+            </select>
+            <details style="margin-top:12px" open>
+              <summary><b>Структура папок для жёсткого диска / сетевого тома</b></summary>
+              <p class="muted" style="margin:8px 0">Исходные файлы не изменяются и не удаляются. Система только читает и строит индекс.</p>
+              <pre class="cam-info" style="white-space:pre-wrap;margin:8px 0;font-size:var(--fs-xs)">Рекомендуемый layout <b>camera_date_file</b> (как ISS-подобная раскладка):
+
+  D:\ARCHIVE\                 ← корень (USB/HDD/сетевой диск)
+  ├── KGD-LEN-30\             ← ID камеры (= id в реестре камер)
+  │   ├── 2026-12-04\         ← дата YYYY-MM-DD
+  │   │   ├── 12-00-00.mp4    ← время начала сегмента HH-MM-SS
+  │   │   ├── 14-00-00.mp4
+  │   │   └── 15-00-00.mp4
+  │   └── 2026-12-05\
+  ├── KGD-CHR-05\
+  └── …
+
+Альтернатива <b>flat_regex</b>: все файлы в одной папке,
+имя: {camera}_{YYYY-MM-DD}_{HH-MM-SS}.mp4
+пример: KGD-LEN-30_2026-12-04_14-00-00.mp4
+
+Форматы: mp4, mkv, avi, mov, ts. Длительность сегмента
+в индексе задаётся при подключении (часто 60 или 180 мин).</pre>
+            </details>
+            <div class="fields" style="margin-top:10px">
+              <label>ID источника<input id="archSrcId" value="ext_hdd1" /></label>
+              <label>Название<input id="archSrcName" value="Внешний диск эксперта" /></label>
+              <label class="full">Путь к корню архива (на сервере)<input id="archSrcRoot" placeholder="D:/ARCHIVE или /mnt/archive" /></label>
+              <label>Layout
+                <select id="archSrcLayout" class="camera-sort">
+                  <option value="camera_date_file">camera / дата / HH-MM-SS</option>
+                  <option value="flat_regex">плоские имена camera_date_time</option>
+                </select>
+              </label>
+              <label>Сегмент, мин<input id="archSrcSeg" type="number" min="1" max="720" value="180" /></label>
+      </div>
+            <div class="actions archive-connect-row" style="margin-top:10px">
+              <button type="button" class="btn" id="archiveConnect">Подключить и проиндексировать</button>
+    </div>
+            <div class="list" id="archiveGaps" style="margin-top:8px"></div>
+            <div class="list" id="archiveSourcesList" style="margin-top:8px"></div>
+  </div>
+          <div class="toolbar">
+            <select id="opsStatus">
+              <option value="">Все в очереди</option>
+              <option value="needs_clarification">На уточнении</option>
+              <option value="analyzing">Анализируется</option>
+              <option value="cameras_found">Камеры найдены</option>
+              <option value="ready_for_review">К проверке</option>
+              <option value="completed">Завершён</option>
+            </select>
+            <input id="opsSearch" placeholder="Фильтр очереди…" style="flex:1;min-width:180px" />
+          </div>
+          <h2 class="ops-title">Очередь обращений</h2>
+          <div class="card" style="overflow:auto;margin-bottom:16px">
+            <table class="data" id="opsTable">
+              <thead><tr><th>Поступило</th><th>Организация</th><th>Адрес</th><th>Статус</th></tr></thead>
+              <tbody></tbody>
+            </table>
+          </div>
+          <h2 class="ops-title">История обработки</h2>
+          <div class="list history" id="opsHistory"></div>
+        </section>
+      </div>
+    </div>
+  </div>
+  <div class="toast" id="toast"></div>
+
+  <div class="modal-backdrop" id="zipDownloadedModal" hidden>
+    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="zipModalTitle">
+      <h2 id="zipModalTitle">Архив скачан</h2>
+      <p>Скачан ZIP-архив с материалами по обращению. Внутри обычно есть:</p>
+      <ul class="modal-list">
+        <li><b>Видео</b> — выбранные фрагменты в папке <code>media/</code> (и снимки кадров, если удалось извлечь)</li>
+        <li><b>Документ</b> — редактируемый проект ответа <code>proekt_otveta.docx</code> по шаблону ГКУ «Безопасный город»</li>
+        <li><b>Описания эпизодов</b> — текстовые файлы <code>*.txt</code> по каждой записи</li>
+        <li><b>Сопроводительное</b> — <code>cover_letter.txt</code> и служебный <code>manifest.json</code></li>
+      </ul>
+      <p class="muted">Пакет локальный: наружу сам не уходит. Подпись и выдача — по регламенту учреждения.</p>
+      <button type="button" class="btn primary" id="zipModalClose">Понятно</button>
+    </div>
+  </div>
+
+  <script src="/static/app.js" defer></script>
+</body>
+</html>

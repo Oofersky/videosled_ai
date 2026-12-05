@@ -1,0 +1,69 @@
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: videoassistant
+      POSTGRES_PASSWORD: videoassistant
+      POSTGRES_DB: reports
+    ports:
+      - "5433:5432"
+    volumes:
+      - pg_reports:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U videoassistant -d reports"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  case2:
+    build: .
+    ports:
+      - "8202:8000"
+    env_file:
+      - .env
+    environment:
+      GIGACHAT_CREDENTIALS: ${GIGACHAT_CREDENTIALS:-}
+      GIGACHAT_SCOPE: ${GIGACHAT_SCOPE:-GIGACHAT_API_PERS}
+      GIGACHAT_MODEL: ${GIGACHAT_MODEL:-GigaChat-2}
+      GIGACHAT_VERIFY_SSL_CERTS: ${GIGACHAT_VERIFY_SSL_CERTS:-false}
+      GIGACHAT_TIMEOUT: ${GIGACHAT_TIMEOUT:-60}
+      GIGACHAT_MIN_INTERVAL_SECONDS: ${GIGACHAT_MIN_INTERVAL_SECONDS:-0.3}
+      GIGACHAT_RETRY_MAX: ${GIGACHAT_RETRY_MAX:-3}
+      DATABASE_URL: ${DATABASE_URL:-postgresql+psycopg://videoassistant:videoassistant@db:5432/reports}
+    depends_on:
+      db:
+        condition: service_healthy
+    volumes:
+      - case2_uploads:/app/data/uploads
+      - ./data/cameras.json:/app/data/cameras.json
+      - ./data/archive.json:/app/data/archive.json:ro
+      - ./fixtures:/app/fixtures
+      - ./models:/app/models
+      - ./data/training:/app/data/training
+      - ./runs:/app/runs
+      - ./avariya_dt.zip:/app/avariya_dt.zip:ro
+      - ./cracks_road.zip:/app/cracks_road.zip:ro
+      - ./app.py:/app/app.py
+      - ./catalog.py:/app/catalog.py
+      - ./requests_store.py:/app/requests_store.py
+      - ./pdf_analyze.py:/app/pdf_analyze.py
+      - ./gigachat_client.py:/app/gigachat_client.py
+      - ./archive.py:/app/archive.py
+      - ./archive_index.py:/app/archive_index.py
+      - ./clip_extract.py:/app/clip_extract.py
+      - ./result_codes.py:/app/result_codes.py
+      - ./export_package.py:/app/export_package.py
+      - ./export_response.py:/app/export_response.py
+      - ./geo_search.py:/app/geo_search.py
+      - ./detect_video.py:/app/detect_video.py
+      - ./reports_db.py:/app/reports_db.py
+      - ./index.html:/app/index.html
+      - ./static:/app/static
+      - ./data/streets_kgd.json:/app/data/streets_kgd.json:ro
+      - ./data/houses_kgd.json:/app/data/houses_kgd.json:ro
+      - ./data/archive_sources.json:/app/data/archive_sources.json
+      - ./data/archive_index.json:/app/data/archive_index.json
+
+volumes:
+  case2_uploads:
+  pg_reports:

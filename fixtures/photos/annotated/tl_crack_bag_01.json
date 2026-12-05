@@ -1,0 +1,1 @@
+{"width": 733, "height": 418, "fps": 1, "mode": "photo", "focus_sec": 0, "best_t": 0, "best_confidence": 0.4425, "snapshot_url": "/fixtures/photos/annotated/snap_crack_bag_01.jpg", "seconds": [], "detections": [{"time_seconds": 0.0, "frame_index": 0, "label_ru": "Трещина асфальта", "class": "road_crack", "confidence": 0.4425, "bbox": [133.2, 244.7, 221.0, 415.4]}]}
