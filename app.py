@@ -955,7 +955,11 @@ async def api_upload_video(file: UploadFile = File(...)):
     if len(raw) > MAX_VIDEO_BYTES:
         raise HTTPException(413, "Файл слишком большой (лимит 400 МБ)")
     stamp = datetime.now().strftime("%Y%m%d_%H%M%S")
-    safe = re.sub(r"[^A-Za-z0-9._-]", "_", Path(name).stem)[:60] or "clip"
+    stem = Path(name).stem
+    safe = re.sub(r"[^A-Za-z0-9._-]", "_", stem)[:60].strip("._") or ""
+    if len(safe) < 3 or set(safe) <= {"_"}:
+        import hashlib
+        safe = hashlib.sha1(stem.encode("utf-8", errors="ignore")).hexdigest()[:10]
     dest = CLIPS_DIR / f"{stamp}_{safe}{ext}"
     dest.write_bytes(raw)
     media_url = "/uploads/clips/" + dest.name
@@ -1113,7 +1117,14 @@ def _timeline_paths(media_url: str) -> tuple[Path, Path, str]:
     )
     if not allowed or ".." in url or "/annotated/" in url:
         raise HTTPException(400, "нужен /fixtures/videos|demo_archive/… или /uploads/clips/…")
-    src = ROOT / url.lstrip("/")
+    # /uploads → StaticFiles(data/uploads), остальное — от корня проекта
+    if url.startswith("/uploads/"):
+        src = (ROOT / "data" / url.lstrip("/")).resolve()
+        uploads_root = (ROOT / "data" / "uploads").resolve()
+        if uploads_root not in src.parents and src != uploads_root:
+            raise HTTPException(400, "путь вне uploads")
+    else:
+        src = (ROOT / url.lstrip("/")).resolve()
     if not src.is_file():
         raise HTTPException(404, "видео не найдено")
     out_dir = ROOT / "fixtures" / "videos" / "annotated"
