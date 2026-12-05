@@ -1634,6 +1634,7 @@ async function ensureTimeline(v) {
   const mediaUrl = annotateUrl(v);
   const bg = analyzeJobs.get(v.id);
   if (bg?.status === "running") {
+    setMediaMode("video");
     setDetectHud(`<span class="pill wait">анализ ИИ</span> <b>${Math.round(bg.progress || 0)}%</b> · в фоне`);
     return;
   }
@@ -1661,6 +1662,7 @@ async function ensureTimeline(v) {
     // загрузки и auto — фоновый джоб (карточка не пропадает)
     if (v.uploaded || v.auto_detect) {
       startBackgroundAnalyze(v);
+      setMediaMode("video");
       setDetectHud(`<span class="pill wait">анализ ИИ</span> <b>0%</b> · в фоне`);
       return;
     }
