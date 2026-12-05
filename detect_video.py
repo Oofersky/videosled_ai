@@ -612,6 +612,7 @@ def annotate_video_1fps(
     weights: Path | str | list[Path | str] | None = None,
     hold_seconds: int = 0,
     timeline_path: Path | None = None,
+    on_progress=None,
 ) -> dict:
     """1 кадр/сек → YOLO (ДТП/трещины). hold_seconds=0 — без «кривых» боксов с прошлых секунд."""
     import cv2
@@ -637,6 +638,11 @@ def annotate_video_1fps(
     timeline: list[dict] = []
     try:
         for sec in range(duration):
+            if on_progress is not None:
+                try:
+                    on_progress(sec, duration)
+                except Exception:
+                    pass
             cap.set(cv2.CAP_PROP_POS_MSEC, sec * 1000.0)
             ok, frame = cap.read()
             if not ok or frame is None:

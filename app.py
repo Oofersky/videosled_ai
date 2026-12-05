@@ -977,7 +977,8 @@ async def api_upload_video(file: UploadFile = File(...)):
         "demo": False,
         "uploaded": True,
         "auto_detect": True,
-        "analysis_status": "pending",
+        "analysis_status": "analyzing",
+        "analysis_progress": 0,
         "created_at": datetime.now().isoformat(timespec="seconds"),
     }
     (CLIPS_DIR / f"{dest.name}.meta.json").write_text(
@@ -1149,13 +1150,34 @@ async def detect_annotate(
     key = str(src)
     job = _annotate_jobs.get(key)
     if job and job.get("status") == "running":
-        return {"status": "running", "timeline_url": None, "cached": False}
+        return {
+            "status": "running",
+            "timeline_url": None,
+            "cached": False,
+            "progress": job.get("progress") or 0,
+            "done": job.get("done") or 0,
+            "total": job.get("total") or 0,
+        }
 
     event_key = (event or "").strip().lower()
     auto_all = event_key in ("", "all", "auto") or event_key not in INCIDENT_CLASSES
 
+    def _patch_upload_meta(**fields: Any) -> None:
+        if not str(media_url).startswith("/uploads/clips/"):
+            return
+        meta_path = CLIPS_DIR / f"{Path(media_url).name}.meta.json"
+        if not meta_path.is_file():
+            return
+        try:
+            data = json.loads(meta_path.read_text(encoding="utf-8"))
+            data.update(fields)
+            meta_path.write_text(json.dumps(data, ensure_ascii=False, indent=2), encoding="utf-8")
+        except (OSError, json.JSONDecodeError):
+            pass
+
     def _run() -> None:
-        _annotate_jobs[key] = {"status": "running"}
+        _annotate_jobs[key] = {"status": "running", "progress": 0, "done": 0, "total": 0}
+        _patch_upload_meta(analysis_status="analyzing", analysis_progress=0)
         try:
             stem = src.stem.lower()
             if auto_all:
@@ -1173,36 +1195,60 @@ async def detect_annotate(
                 wts = list_finetune_weights()
             if not wts:
                 raise FileNotFoundError("нет models/*.pt (dtp/fight/fire/…)")
+
+            def _on_progress(done: int, total: int) -> None:
+                pct = int(round(100.0 * done / max(total, 1)))
+                _annotate_jobs[key] = {
+                    "status": "running",
+                    "progress": pct,
+                    "done": done,
+                    "total": total,
+                }
+                if done == 0 or done == total - 1 or done % 5 == 0:
+                    _patch_upload_meta(analysis_status="analyzing", analysis_progress=pct)
+
             meta = annotate_video_1fps(
                 src, dst,
                 threshold=threshold,
                 weights=wts,
                 hold_seconds=0,
                 timeline_path=tl,
+                on_progress=_on_progress,
             )
             _annotate_jobs[key] = {
                 "status": "ready",
+                "progress": 100,
+                "done": meta.get("seconds") or 0,
+                "total": meta.get("seconds") or 0,
                 "timeline_url": meta.get("timeline_url") or public_tl,
                 **meta,
             }
+            _patch_upload_meta(
+                analysis_status="matched" if (meta.get("hits") or 0) > 0 else "not_found",
+                analysis_progress=100,
+            )
         except Exception as exc:
-            _annotate_jobs[key] = {"status": "error", "error": str(exc)}
+            _annotate_jobs[key] = {"status": "error", "error": str(exc), "progress": 0}
+            _patch_upload_meta(analysis_status="error", analysis_note=str(exc), analysis_progress=0)
 
     import threading
 
     threading.Thread(target=_run, daemon=True).start()
-    return {"status": "running", "timeline_url": None, "cached": False}
+    return {"status": "running", "timeline_url": None, "cached": False, "progress": 0, "done": 0, "total": 0}
 
 
 @app.get("/api/detect/annotate/status")
 async def detect_annotate_status(media_url: str):
     src, tl, public_tl = _timeline_paths(media_url)
     if tl.is_file() and tl.stat().st_size > 20:
-        return {"status": "ready", "timeline_url": public_tl, "cached": True}
+        return {"status": "ready", "timeline_url": public_tl, "cached": True, "progress": 100}
     job = _annotate_jobs.get(str(src)) or {}
     return {
         "status": job.get("status") or "idle",
         "timeline_url": job.get("timeline_url"),
         "error": job.get("error"),
         "cached": False,
+        "progress": job.get("progress") or 0,
+        "done": job.get("done") or 0,
+        "total": job.get("total") or 0,
     }

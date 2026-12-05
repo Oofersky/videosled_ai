@@ -32,11 +32,19 @@ const shortHm = (t) => {
   const m = s.match(/^(\d{1,2}):(\d{2})/);
   return m ? `${m[1].padStart(2, "0")}:${m[2]}` : s.slice(0, 5);
 };
+const analyzeJobs = new Map(); // id -> { mediaUrl, progress, status, timer }
 const videoEventBadge = (v) => {
+  const job = analyzeJobs.get(v.id);
+  const prog = job?.progress ?? v.analysis_progress;
+  if ((v.analysis_status === "analyzing" || job?.status === "running") && prog != null) {
+    return `ИИ ${Math.max(0, Math.min(100, Math.round(Number(prog) || 0))}%`;
+  }
+  if (v.analysis_status === "analyzing" || job?.status === "running") return "ИИ…";
   if (v.event === "dtp") return "ДТП";
   if (v.event === "fire" || v.event === "smoke") return "Пожар";
   if (v.event === "fight") return "Драка";
   if (v.event === "road_crack" || v.event === "road_damage") return "Трещина";
+  if (v.uploaded && !v.event) return "Загрузка";
   if ((v.request_type || "") === "period" || v.analysis_skipped) return "Период";
   return "";
 };
@@ -1166,23 +1174,54 @@ async function loadVideos(preferReqId) {
   }
   if (!shown.length) { box.innerHTML = `<div class="empty">Нет привязанных записей. Выберите камеру в карточке запроса.</div>`; return; }
   const evRank = e => e === "dtp" ? 0 : (e === "road_crack" || e === "road_damage" ? 1 : e === "fire" || e === "smoke" ? 2 : e === "fight" ? 3 : 4);
-  shown.sort((a, b) => evRank(a.event) - evRank(b.event));
+  shown.forEach((v) => {
+    const job = analyzeJobs.get(v.id);
+    if (job) {
+      v.analysis_status = job.status === "ready" ? (v.analysis_status || "matched") : (job.status === "error" ? "error" : "analyzing");
+      v.analysis_progress = job.progress ?? v.analysis_progress;
+    }
+  });
+  shown.sort((a, b) => {
+    const ar = (a.analysis_status === "analyzing" || analyzeJobs.get(a.id)?.status === "running") ? 0 : 1;
+    const br = (b.analysis_status === "analyzing" || analyzeJobs.get(b.id)?.status === "running") ? 0 : 1;
+    if (ar !== br) return ar - br;
+    return evRank(a.event) - evRank(b.event);
+  });
   shown.forEach(v => {
     const el = document.createElement("article");
-    el.className = "row" + (selectedVideo && selectedVideo.id === v.id ? " selected" : "");
+    const analyzing = v.analysis_status === "analyzing" || analyzeJobs.get(v.id)?.status === "running";
+    el.className = "row" + (selectedVideo && selectedVideo.id === v.id ? " selected" : "") + (analyzing ? " analyzing" : "");
     el.dataset.requestId = v.request_id || "";
+    el.dataset.videoId = v.id || "";
     const from = shortHm(v.clip_from || v.time_from);
     const to = shortHm(v.clip_to || v.time_to);
     const when = [v.date, from && to ? `${from}–${to}` : (from || to)].filter(Boolean).join(" · ");
-  const badge = videoEventBadge(v);
-  const badgeCls = v.event === "dtp" ? "badge dtp" : "badge";
-    const title = v.camera_id || v.camera_name || "Камера";
+    const badge = videoEventBadge(v);
+    const badgeCls = analyzing ? "badge wait" : (v.event === "dtp" ? "badge dtp" : "badge");
+    const title = v.uploaded ? (v.label || "Загруженный ролик") : (v.camera_id || v.camera_name || "Камера");
     el.innerHTML = `<div>
       <h3 title="${esc(v.camera_name || title)}">${esc(title)}</h3>
-      <div class="meta" title="${esc(when)}">${esc(when)}</div>
-    </div>${badge ? `<span class="${badgeCls}">${esc(badge)}</span>` : ""}`;
+      <div class="meta" title="${esc(when)}">${esc(when)}${analyzing ? " · анализ ИИ" : ""}</div>
+    </div>${badge ? `<span class="${badgeCls}" data-progress-badge>${esc(badge)}</span>` : ""}`;
     el.onclick = () => showVideo(v); box.append(el);
   });
+}
+function refreshAnalyzeBadges() {
+  document.querySelectorAll("#videoList .row[data-video-id]").forEach((el) => {
+    const id = el.dataset.videoId;
+    const job = analyzeJobs.get(id);
+    if (!job) return;
+    const badge = el.querySelector("[data-progress-badge]");
+    if (badge && job.status === "running") {
+      badge.textContent = `ИИ ${Math.round(job.progress || 0)}%`;
+      badge.className = "badge wait";
+      el.classList.add("analyzing");
+    }
+  });
+  if (selectedVideo && analyzeJobs.get(selectedVideo.id)?.status === "running") {
+    const p = Math.round(analyzeJobs.get(selectedVideo.id).progress || 0);
+    setDetectHud(`<span class="pill wait">анализ ИИ</span> <b>${p}%</b> · ролик обрабатывается в фоне`);
+  }
 }
 $("videoReqFilter").onchange = () => loadVideos();
 $("videoUploadInput")?.addEventListener("change", async (ev) => {
@@ -1197,15 +1236,65 @@ $("videoUploadInput")?.addEventListener("change", async (ev) => {
     const out = await api("/api/videos/upload", { method: "POST", body: fd });
     const v = out.video;
     if (!v) throw new Error("сервер не вернул видео");
+    v.analysis_status = "analyzing";
+    v.analysis_progress = 0;
     $("videoReqFilter").value = "";
     refreshSelect($("videoReqFilter"));
     await loadVideos();
+    startBackgroundAnalyze(v);
     await showVideo(v);
-    toast("Ролик загружен — ИИ определяет события сама");
+    toast("Ролик в очереди — анализ ИИ в фоне");
   } catch (e) {
     toast(String(e.message || e));
   }
 });
+function startBackgroundAnalyze(v) {
+  if (!v?.id) return;
+  const mediaUrl = annotateUrl(v);
+  const prev = analyzeJobs.get(v.id);
+  if (prev?.status === "running") return;
+  analyzeJobs.set(v.id, { mediaUrl, progress: 0, status: "running", timer: null });
+  const fd = new FormData();
+  fd.append("media_url", mediaUrl);
+  fd.append("threshold", "0.08");
+  fd.append("event", (v.uploaded || v.auto_detect || !v.event) ? "all" : String(v.event));
+  fetch("/api/detect/annotate", { method: "POST", body: fd }).catch(() => {});
+  const timer = setInterval(async () => {
+    try {
+      const q = await fetch("/api/detect/annotate/status?media_url=" + encodeURIComponent(mediaUrl)).then((r) => r.json());
+      const job = analyzeJobs.get(v.id) || {};
+      job.progress = q.progress ?? job.progress ?? 0;
+      job.status = q.status || job.status;
+      analyzeJobs.set(v.id, job);
+      refreshAnalyzeBadges();
+      if (q.status === "ready" && q.timeline_url) {
+        clearInterval(timer);
+        job.status = "ready";
+        job.progress = 100;
+        job.timer = null;
+        analyzeJobs.set(v.id, job);
+        v.analysis_status = "matched";
+        v.analysis_progress = 100;
+        if (detectVideoId === v.id || selectedVideo?.id === v.id) {
+          await attachTimeline(v, q.timeline_url);
+        }
+        await loadVideos(selectedVideo?.request_id || "");
+        toast("Анализ ИИ готов");
+      } else if (q.status === "error") {
+        clearInterval(timer);
+        job.status = "error";
+        job.timer = null;
+        analyzeJobs.set(v.id, job);
+        v.analysis_status = "error";
+        if (selectedVideo?.id === v.id) {
+          setDetectHud(`<span class="pill">ошибка разметки</span> ${esc(q.error || "")}`);
+        }
+        refreshAnalyzeBadges();
+      }
+    } catch (_) { /* poll */ }
+  }, 1000);
+  analyzeJobs.get(v.id).timer = timer;
+}
 
 let detectVideoId = null, timelineData = null, annotatePoll = null, mediaMode = "photo";
 let liveDetectTimer = null, overlayRaf = null;
@@ -1542,8 +1631,17 @@ function timelineCandidates(v) {
 }
 async function ensureTimeline(v) {
   detectVideoId = v.id;
-  setDetectHud(`<span class="pill wait">анализ кадров ИИ…</span>`);
   const mediaUrl = annotateUrl(v);
+  const bg = analyzeJobs.get(v.id);
+  if (bg?.status === "running") {
+    setDetectHud(`<span class="pill wait">анализ ИИ</span> <b>${Math.round(bg.progress || 0)}%</b> · в фоне`);
+    return;
+  }
+  if (bg?.status === "ready") {
+    const st = await fetch("/api/detect/annotate/status?media_url=" + encodeURIComponent(mediaUrl)).then(r => r.json()).catch(() => ({}));
+    if (st.timeline_url) { await attachTimeline(v, st.timeline_url); return; }
+  }
+  setDetectHud(`<span class="pill wait">анализ кадров ИИ…</span>`);
   try {
     for (const direct of timelineCandidates(v)) {
       try {
@@ -1560,17 +1658,22 @@ async function ensureTimeline(v) {
       setMediaMode("photo");
       return;
     }
+    // загрузки и auto — фоновый джоб (карточка не пропадает)
+    if (v.uploaded || v.auto_detect) {
+      startBackgroundAnalyze(v);
+      setDetectHud(`<span class="pill wait">анализ ИИ</span> <b>0%</b> · в фоне`);
+      return;
+    }
     const st = await fetch("/api/detect/annotate/status?media_url=" + encodeURIComponent(mediaUrl)).then(r => r.json());
     if (st.status === "ready" && st.timeline_url) {
       await attachTimeline(v, st.timeline_url);
       return;
     }
-  const fd = new FormData();
+    const fd = new FormData();
     fd.append("media_url", mediaUrl);
     fd.append("threshold", "0.08");
-    // загрузка / auto — все модели; иначе класс из обращения
-    if (v.uploaded || v.auto_detect || !v.event) fd.append("event", "all");
-    else fd.append("event", String(v.event));
+    if (v.event) fd.append("event", String(v.event));
+    else fd.append("event", "all");
     const started = await fetch("/api/detect/annotate", { method: "POST", body: fd }).then(r => r.json());
     if (started.status === "ready" && started.timeline_url) {
       await attachTimeline(v, started.timeline_url);
@@ -1579,6 +1682,9 @@ async function ensureTimeline(v) {
     annotatePoll = setInterval(async () => {
       try {
         const q = await fetch("/api/detect/annotate/status?media_url=" + encodeURIComponent(mediaUrl)).then(r => r.json());
+        if (q.status === "running" && detectVideoId === v.id) {
+          setDetectHud(`<span class="pill wait">анализ ИИ</span> <b>${Math.round(q.progress || 0)}%</b>`);
+        }
         if (q.status === "ready" && q.timeline_url && detectVideoId === v.id) {
           clearInterval(annotatePoll); annotatePoll = null;
           await attachTimeline(v, q.timeline_url);
@@ -1587,7 +1693,7 @@ async function ensureTimeline(v) {
           setDetectHud(`<span class="pill">ошибка разметки</span> ${esc(q.error || "")}`);
         }
       } catch (_) { /* poll */ }
-    }, 1500);
+    }, 1000);
   } catch (_) {
     setDetectHud(`<span class="pill">ошибка</span>`);
   }

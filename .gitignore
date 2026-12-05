@@ -4,6 +4,7 @@ __pycache__/
 .pytest_cache/
 data/uploads/
 data/training/
+data/videoassistant.db
 *.pt
 !models/.gitkeep
 results/
@@ -19,4 +20,9 @@ weights/
 .DS_Store
 Thumbs.db
 
-data/videoassistant.db
+# текстовые и документные файлы проекта
+*.txt
+*.doc
+*.docx
+!requirements.txt
+!requirements-docker.txt
