@@ -37,7 +37,7 @@ const videoEventBadge = (v) => {
   const job = analyzeJobs.get(v.id);
   const prog = job?.progress ?? v.analysis_progress;
   if ((v.analysis_status === "analyzing" || job?.status === "running") && prog != null) {
-    return `ИИ ${Math.max(0, Math.min(100, Math.round(Number(prog) || 0))}%`;
+    return `ИИ ${Math.max(0, Math.min(100, Math.round(Number(prog) || 0)))}%`;
   }
   if (v.analysis_status === "analyzing" || job?.status === "running") return "ИИ…";
   if (v.event === "dtp") return "ДТП";
